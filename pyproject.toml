@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pic_flow"
+version = "0.1.0"
+description = "SiN edge coupler study and a small photonic chip design flow"
+readme = "README.md"
+requires-python = "~=3.12.0"
+dependencies = [
+  "cspdk==2.3.0",
+  "gdsfactoryplus",
+  "openepda",
+  "numpy>=1.24",
+  "scipy>=1.10",
+  "matplotlib>=3.7",
+  "scikit-learn>=1.3",
+  "gdstk>=0.9",
+  "optiland",
+]
+
+[dependency-groups]
+dev = ["pytest>=7"]
+
+[tool.setuptools]
+packages = ["pic_flow"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+# Settings read by the GDSFactory+ extension in VS Code
+[tool.gdsfactoryplus]
+pdk.name = "cspdk.sin300"
+pdk.options = ["cspdk.sin300"]

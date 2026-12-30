@@ -33,9 +33,18 @@ import sax
 from pic_flow.circuit import circuit, kit
 
 # Loss of one edge coupler at the fiber, in dB.
+
+#################### VERSION 1 starts ###########################
 # This number comes from the tip sweep in coupler_study.py
 # (0.25 um tip, UHNA7 fiber).
-COUPLER_LOSS_DB = 0.43
+
+#COUPLER_LOSS_DB = 0.43  # this COUPTER_LOSS_DB is for version 1
+###################### VERSION 1 ENDS ##############################
+
+################## VERSION 2 Starts ############################
+# the number comes from taper.py (0.28 um tip, UHNA7 fiber, taper included)
+COUPLER_LOSS_DB = 0.52 # this is for version 2
+##################### VERSION 2 Ends ##############################
 
 # How much longer one arm of the interferometer is, in um.
 DELTA_LENGTH = 100
@@ -45,20 +54,43 @@ DELTA_LENGTH = 100
 # The value is the one used in the kit's own waveguide model.
 GROUP_INDEX = 1.968
 
+##################### VERSION 1 STARTS ############################
+#def edge_coupler_model(*, wl=1.55, tip=0.25, wide=1.2, length=300):
+#    """
+#    The model of my edge coupler: it only loses a fixed part of the light.
 
-def edge_coupler_model(*, wl=1.55, tip=0.25, wide=1.2, length=300):
+#    SAX works with the amplitude of the light, not with its power.
+#    Power is amplitude squared, so the dB formula uses 20 instead of 10:
+
+#        amplitude = 10 ** (-loss_in_dB / 20)
+
+#    LIMITS OF THIS MODEL
+#        The loss is the same at every wavelength, and the loss along the
+#        300 um taper is left out. tip, wide and length are accepted because
+#        SAX passes them along, but they do not change the result.
+#    """
+#    amplitude = 10 ** (-COUPLER_LOSS_DB / 20)
+#
+#    # One amplitude for every wavelength in the list.
+#    through = amplitude * np.ones_like(np.asarray(wl))
+
+#    # "reciprocal" means the light behaves the same in both directions.
+#    return sax.reciprocal({("o1", "o2"): through})
+###################### VERSION 1 ENDS #################################
+
+######################### VERSION 2 STARTS #############################
+def edge_coupler_model(*, wl=1.55, **shape):
     """
     The model of my edge coupler: it only loses a fixed part of the light.
 
-    SAX works with the amplitude of the light, not with its power.
-    Power is amplitude squared, so the dB formula uses 20 instead of 10:
+    The 0.52 dB contains the loss at the fiber AND along the taper.
+    Both numbers come from taper.py.
 
-        amplitude = 10 ** (-loss_in_dB / 20)
+    SAX works with amplitude, and power is amplitude squared.
+    That is why the dB formula uses 20 instead of 10.
 
-    LIMITS OF THIS MODEL
-        The loss is the same at every wavelength, and the loss along the
-        300 um taper is left out. tip, wide and length are accepted because
-        SAX passes them along, but they do not change the result.
+    "**shape" collects the sizes that SAX passes along (tip, first, ...).
+    They do not change the result, because the loss is a fixed number.
     """
     amplitude = 10 ** (-COUPLER_LOSS_DB / 20)
 
@@ -67,7 +99,7 @@ def edge_coupler_model(*, wl=1.55, tip=0.25, wide=1.2, length=300):
 
     # "reciprocal" means the light behaves the same in both directions.
     return sax.reciprocal({("o1", "o2"): through})
-
+############################# VERSION 2 ENDS ##################################
 
 def simulate(wavelengths):
     """Return the power that reaches the output fiber (1 = all the light)."""

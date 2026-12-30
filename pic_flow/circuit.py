@@ -90,7 +90,14 @@ if __name__ == "__main__":
     chip.write_gds("build/circuit.gds")
 
     # Check the size. The interferometer alone is 616.8 um long and each
+
+    ########### VERSION 1 #################################
     # coupler adds 300 um, so we expect 616.8 + 2 * 300 = 1216.8 um.
+
+    ############## VERSION 2 #############################
+    # coupler adds 100 um, so we expect 616.8 + 2 * 100 = 816.8 um.
+
+
     print("Circuit length:", round(chip.xsize, 1), "um")
 
     # Check the ports. We expect o1 on the left and o2 on the right.

@@ -21,7 +21,7 @@ Written as a quick, transparent starting point. It does not replace RSoft, Lumer
 | Gaussian-process surrogate over (tip width, SiN thickness) + process-variation Monte Carlo | `coupler_study.py` | `figures/5_process_window.png` |
 | Test-chip DOE: tip sweep, taper-length sweep, designed lateral offsets, 127 µm pitch | `layout_doe.py` | `layout/doe_chip.gds`, preview, table |
 | Expanded-beam micro-optic relay (SMF-28 → chip): Gaussian mode matching + **Optiland** real-ray check of spherical vs conic lens | `microoptic_coupling.py` | `figures/6_…`, `figures/7_optiland_relay_layout.png` |
-| Small photonic circuit with a foundry design kit: edge coupler, Mach-Zehnder interferometer, edge coupler | `pic_flow/` | `figures/circuit_spectrum.png` |
+| Small photonic circuit with a foundry design kit: edge coupler, Mach-Zehnder interferometer, edge coupler | `pic_flow/` | `figures/taper_study.png`, `figures/circuit_spectrum.png` |
 
 ## Key results (SiN 300 nm, n = 1.98, SiO2 cladding, TE, 1550 nm)
 
@@ -41,24 +41,44 @@ Butt coupling is limited by sub-µm alignment. A two-lens expanded-beam relay ma
 
 ![Simulated circuit output](figures/circuit_spectrum.png)
 
-The edge coupler is placed on both ends of a Mach-Zehnder interferometer, using **gdsfactory** and the open **CORNERSTONE SiN 300 nm** design kit (`cspdk`). **SAX** then simulates the whole circuit.
+An edge coupler is placed on both ends of a Mach-Zehnder interferometer, using **gdsfactory** and the open **CORNERSTONE SiN 300 nm** design kit (`cspdk`). **SAX** then simulates the whole circuit.
 
 | File | What it does |
 |---|---|
-| `edge_coupler.py` | The coupler as a reusable part: 250 nm tip, 1.2 µm end, 300 µm long |
+| `taper.py` | Compares coupler shapes with eigenmode expansion (EME) and picks one that obeys the foundry rule |
+| `edge_coupler.py` | The coupler as a reusable part: 280 nm tip, 350 nm after 20 µm, 1.2 µm at 100 µm |
 | `circuit.py` | Connects coupler, interferometer (from the kit, one arm 100 µm longer) and coupler |
 | `simulate.py` | Simulates 1530 to 1570 nm and compares the peak spacing with the formula |
 
 - **Peak spacing:** 12.06 and 12.25 nm in the simulation, 12.21 nm from λ² / (n_g ΔL).
-- **Best transmission:** −1.55 dB from fibre to fibre, of which 0.86 dB comes from the two couplers.
+- **Best transmission:** −1.73 dB from fibre to fibre, of which 1.04 dB comes from the two couplers.
 
-**Known problem in version 1:** the CORNERSTONE guidelines allow strips narrower than 350 nm only up to 20 µm long. This 300 µm taper stays that narrow for 31.6 µm, so it breaks the rule. The loss along the taper is not included either. Version 2 will address both.
+### Why the coupler was redesigned
+
+Version 1 was a single straight taper. The CORNERSTONE guidelines allow strips narrower than 350 nm only up to 20 µm long, and that taper stayed below 350 nm for 31.6 µm. Version 1 also left out the loss along the taper.
+
+`taper.py` calculates that loss and compares shapes that obey the rule. They reach 350 nm within the allowed 20 µm and then widen to 1.2 µm.
+
+![Coupler loss for different tips and lengths](figures/taper_study.png)
+
+| | Version 1 | Version 2 |
+|---|---|---|
+| Shape | One straight taper | Two sections, 20 + 80 µm |
+| Tip width | 250 nm | 280 nm |
+| Length | 300 µm | 100 µm |
+| Length below 350 nm (limit 20 µm) | 31.6 µm | 20 µm |
+| Fibre loss + taper loss, per coupler | 0.60 dB | 0.52 dB |
+| Circuit, fibre to fibre, taper loss included | −1.89 dB | −1.73 dB |
+
+The first version of the simulation reported −1.55 dB, because it left out the taper loss. Both versions are in the commit history.
 
 ## Limitations
 
 - Scalar mode solver, with no polarisation or full-vector effects and no Fresnel reflection. Values near cut-off (tips under 170 nm) are window-limited.
 - The circuit uses one fixed loss for the edge coupler at every wavelength. It has been laid out and simulated, not fabricated.
-- No substrate leakage, taper transition loss or facet roughness are modelled. A next step is EME/FDTD in Lumerical, femwell or Tidy3D.
+- The EME calculation in `taper.py` is scalar and assumes smooth walls, no reflections and thick glass on all sides. The real chip has only about 2 µm of glass on top, so the real loss can be higher.
+- No substrate leakage or facet roughness are modelled. A next step is a full-vector EME or FDTD check in Lumerical, femwell or Tidy3D.
+- Only the narrow-strip rule was checked by calculation. No full design rule check (DRC) has been run on the layout.
 - The process-variation numbers are illustrative assumptions, not foundry data.
 
 ## Run
@@ -79,6 +99,7 @@ The circuit in `pic_flow/` needs Python 3.12 and its own packages, listed in `py
 
 ```bash
 uv sync                                       # creates .venv with the exact versions from uv.lock
+.venv/bin/python pic_flow/taper.py            # writes figures/taper_study.png, ~1 min
 .venv/bin/python pic_flow/edge_coupler.py     # writes build/edge_coupler.gds
 .venv/bin/python pic_flow/circuit.py          # writes build/circuit.gds
 .venv/bin/python pic_flow/simulate.py         # writes figures/circuit_spectrum.png
@@ -88,7 +109,7 @@ The tests compare the code with known results: the exact slab mode, Gaussian ove
 
 ## Next steps
 
-Version 2 of the circuit coupler with an EME taper-length sweep, a full-vector check in femwell or Lumerical MODE, polarisation dependence, a SiN/Si
+A full design rule check of the circuit, a full-vector check in femwell or Lumerical MODE, polarisation dependence, a SiN/Si
 bilayer transition, then fabricate and measure the DOE to calibrate the tolerance model.
 
 ## License
